@@ -1,6 +1,8 @@
 import {describe, expect,it, vi} from "vitest";
 import request from "supertest";
+import jwt from "jsonwebtoken";
 import app from "../src/app";
+import ReviewModel from "../src/models/review.model";
 
 
 vi.mock("../src/models/review.model", () => ({
@@ -8,6 +10,7 @@ vi.mock("../src/models/review.model", () => ({
         find: vi.fn(() => ({
             sort: vi.fn().mockResolvedValue([]),
         })),
+        findByIdAndDelete: vi.fn(),
     },
 }));
 
@@ -51,5 +54,40 @@ describe("GET /api/reviews", () => {
         expect(response.status).toBe(200);
         expect(response.body).toEqual([]);
 
+    });
+});
+
+describe("DELETE /api/reviews/:reviewId", () => {
+    it("only deletes reviews when a valid unexpired token is provided", async () => {
+        const secret = "test-secret-with-at-least-32-characters";
+        const path = "/api/reviews/000000000000000000000000";
+        const remove = vi.mocked(ReviewModel.findByIdAndDelete);
+        remove.mockResolvedValue({} as never);
+        vi.stubEnv("JWT_SECRET", secret);
+
+        try {
+            const missing = await request(app).delete(path);
+            expect(missing.status).toBe(401);
+
+            const invalid = await request(app).delete(path).set("Authorization", "Bearer invalid");
+            expect(invalid.status).toBe(401);
+
+            const expired = jwt.sign({}, secret, { subject: "user-id", expiresIn: -1 });
+            const expiredResponse = await request(app).delete(path).set("Authorization", `Bearer ${expired}`);
+            expect(expiredResponse.status).toBe(401);
+
+            const wrongAlgorithm = jwt.sign({}, secret, { subject: "user-id", expiresIn: "1h", algorithm: "HS384" });
+            const wrongAlgorithmResponse = await request(app).delete(path).set("Authorization", `Bearer ${wrongAlgorithm}`);
+            expect(wrongAlgorithmResponse.status).toBe(401);
+            expect(remove).not.toHaveBeenCalled();
+
+            const token = jwt.sign({}, secret, { subject: "user-id", expiresIn: "1h" });
+            const success = await request(app).delete(path).set("Authorization", `Bearer ${token}`);
+            expect(success.status).toBe(204);
+            expect(remove).toHaveBeenCalledWith("000000000000000000000000");
+        } finally {
+            remove.mockReset();
+            vi.unstubAllEnvs();
+        }
     });
 });

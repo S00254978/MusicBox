@@ -3,6 +3,7 @@ import ReviewModel from "../models/review.model";
 import UserModel from "../models/user.model";
 import { validateCreateReview, validateUpdateReview } from "../middleware/validate";
 import { reviewQuerySchema } from "../schemas/review.schema";
+import { authenticate } from "../middleware/authenticate";
 
 const router = Router();
 
@@ -99,7 +100,7 @@ router.put("/:reviewId", validateUpdateReview, async (req, res, next) => {
     }
 });
 
-router.delete("/:reviewId", async (req, res, next) => {
+router.delete("/:reviewId", authenticate, async (req, res, next) => {
     try {
         const reviewId = req.params.reviewId;
         
