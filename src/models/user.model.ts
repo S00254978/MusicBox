@@ -20,6 +20,10 @@ const userSchema = new Schema(
         unique: true,
         lowercase: true,
     },
+   passwordHash: {
+        type: String,
+        select: false,
+    },
    },
 {
     timestamps: true
