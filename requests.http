@@ -1,4 +1,39 @@
 @baseUrl = http://localhost:3000/api
+@authEmail = musicbox-auth-test@example.com
+@authPassword = change-this-test-password
+@accessToken = {{AuthLogin.response.body.$.token}}
+
+###
+# @name AuthRegister
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+    "username": "musicboxAuthTest",
+    "email": "{{authEmail}}",
+    "password": "{{authPassword}}"
+}
+
+###
+# @name AuthRegisterDuplicate
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+    "username": "musicboxDuplicate",
+    "email": "{{authEmail}}",
+    "password": "{{authPassword}}"
+}
+
+###
+# @name AuthLogin
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+    "email": "{{authEmail}}",
+    "password": "{{authPassword}}"
+}
 
 ###
 # @name CreateUser
@@ -99,7 +134,13 @@ Content-Type: application/json
 ###
 # @name DeleteReviewNotFound
 DELETE {{baseUrl}}/reviews/000000000000000000000000
+Authorization: Bearer {{accessToken}}
+
+###
+# @name DeleteReviewWithoutToken
+DELETE {{baseUrl}}/reviews/{{CreateReview.response.body.$._id}}
 
 ###
 # @name DeleteReview
 DELETE {{baseUrl}}/reviews/{{CreateReview.response.body.$._id}}
+Authorization: Bearer {{accessToken}}
