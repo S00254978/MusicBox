@@ -7,7 +7,54 @@ servers:
   - url: http://localhost:3000/api
 
 paths:
+  /auth/register:
+    post:
+      summary: Register an account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterInput"
+      responses:
+        "201":
+          description: Account created
+        "400":
+          description: Invalid registration data
+        "409":
+          description: Username or email already exists
+
+  /auth/login:
+    post:
+      summary: Log in and receive a bearer token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginInput"
+      responses:
+        "200":
+          description: Token issued
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [token]
+                properties:
+                  token:
+                    type: string
+        "400":
+          description: Invalid login data
+        "401":
+          description: Incorrect email or password
+
   /users:
+    get:
+      summary: List users
+      responses:
+        "200":
+          description: Users returned
     post:
       summary: Create a user
       requestBody:
@@ -98,16 +145,48 @@ paths:
           description: Review not found
     delete:
       summary: Delete a review
+      security:
+        - BearerAuth: []
       responses:
         "204":
           description: Review deleted
         "400":
           description: Invalid review ID
+        "401":
+          description: Missing, invalid, or expired token
         "404":
           description: Review not found
 
 components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
   schemas:
+    RegisterInput:
+      allOf:
+        - $ref: "#/components/schemas/UserInput"
+        - type: object
+          required: [password]
+          properties:
+            password:
+              type: string
+              minLength: 6
+              maxLength: 64
+
+    LoginInput:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 1
+          maxLength: 64
+
     UserInput:
       type: object
       required: [username, email]

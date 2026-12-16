@@ -57,6 +57,18 @@ describe("GET /api/reviews", () => {
     });
 });
 
+describe("API explorer", () => {
+    it("serves authentication endpoints and the bearer requirement", async () => {
+        const specification = await request(app).get("/api/openapi.json");
+        expect(specification.status).toBe(200);
+        expect(specification.body.paths["/auth/register"].post).toBeDefined();
+        expect(specification.body.paths["/auth/login"].post).toBeDefined();
+        expect(specification.body.paths["/reviews/{reviewId}"].delete.security).toEqual([{ BearerAuth: [] }]);
+        expect(specification.body.components.securitySchemes.BearerAuth.scheme).toBe("bearer");
+        expect((await request(app).get("/api-docs/")).status).toBe(200);
+    });
+});
+
 describe("DELETE /api/reviews/:reviewId", () => {
     it("only deletes reviews when a valid unexpired token is provided", async () => {
         const secret = "test-secret-with-at-least-32-characters";
